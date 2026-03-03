@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Advanced Number Guessing Game</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #1f1c2c, #928dab);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      color: white;
+    }
+
+    .container {
+      background: #2c2c3e;
+      padding: 25px;
+      border-radius: 12px;
+      width: 380px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+
+    input, select {
+      padding: 8px;
+      margin: 6px;
+      width: 80%;
+      border-radius: 6px;
+      border: none;
+    }
+
+    button {
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      background: #00c6ff;
+      color: black;
+      font-weight: bold;
+    }
+
+    .message {
+      margin-top: 10px;
+      font-weight: bold;
+    }
+
+    .success { color: #00ff88; }
+    .error { color: #ff4d4d; }
+    .info { color: #ffc107; }
+
+    .leaderboard {
+      margin-top: 15px;
+      text-align: left;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>🎮 Advanced Guessing Game</h2>
+
+  <label>Range:</label><br>
+  <input type="number" id="minRange" placeholder="Min (default 1)">
+  <input type="number" id="maxRange" placeholder="Max (default 100)">
+
+  <br>
+  <label>Difficulty:</label><br>
+  <select id="difficulty">
+    <option value="10">Easy (10 chances)</option>
+    <option value="5">Medium (5 chances)</option>
+    <option value="3">Hard (3 chances)</option>
+  </select>
+
+  <br>
+  <button onclick="startGame()">Start Game</button>
+
+  <div id="gameArea" style="display:none;">
+    <input type="number" id="guessInput" placeholder="Enter your guess">
+    <button onclick="checkGuess()">Guess</button>
+
+    <p class="message" id="message"></p>
+    <p id="timer"></p>
+    <p id="score"></p>
+
+    <button onclick="restartGame()">Restart</button>
+  </div>
+
+  <div class="leaderboard">
+    <h4>🏆 Leaderboard</h4>
+    <ul id="leaderboardList"></ul>
+  </div>
+</div>
+
+<script>
+let randomNumber;
+let chances;
+let attempts;
+let score = 0;
+let timerInterval;
+let timeLeft = 30;
+let min = 1;
+let max = 100;
+
+const successSound = new Audio("https://www.soundjay.com/buttons/sounds/button-3.mp3");
+const failSound = new Audio("https://www.soundjay.com/buttons/sounds/button-10.mp3");
+
+function startGame() {
+  min = Number(document.getElementById("minRange").value) || 1;
+  max = Number(document.getElementById("maxRange").value) || 100;
+
+  if (min >= max) {
+    alert("Invalid range!");
+    return;
+  }
+
+  randomNumber = Math.floor(Math.random() * (max - min + 1)) + min;
+  chances = Number(document.getElementById("difficulty").value);
+  attempts = 0;
+  score = 0;
+  timeLeft = 30;
+
+  document.getElementById("gameArea").style.display = "block";
+  document.getElementById("message").textContent = "";
+  document.getElementById("score").textContent = "Score: 0";
+
+  startTimer();
+  loadLeaderboard();
+}
+
+function startTimer() {
+  document.getElementById("timer").textContent = "Time Left: 30s";
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    document.getElementById("timer").textContent = `Time Left: ${timeLeft}s`;
+
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      endGame(false);
+    }
+  }, 1000);
+}
+
+function checkGuess() {
+  const guessInput = document.getElementById("guessInput");
+  const guess = Number(guessInput.value);
+  const message = document.getElementById("message");
+
+  if (!guess || guess < min || guess > max) {
+    message.textContent = "Enter a valid number!";
+    message.className = "message error";
+    return;
+  }
+
+  attempts++;
+  chances--;
+
+  if (guess === randomNumber) {
+    score = (chances * 10) + timeLeft;
+    document.getElementById("score").textContent = `Score: ${score}`;
+    message.textContent = `🎉 Correct! You scored ${score}`;
+    message.className = "message success";
+    successSound.play();
+    saveScore(score);
+    endGame(true);
+  } 
+  else if (chances === 0) {
+    message.textContent = `❌ Out of chances! Number was ${randomNumber}`;
+    message.className = "message error";
+    failSound.play();
+    endGame(false);
+  } 
+  else if (guess > randomNumber) {
+    message.textContent = "Too High!";
+    message.className = "message info";
+  } 
+  else {
+    message.textContent = "Too Low!";
+    message.className = "message info";
+  }
+
+  guessInput.value = "";
+}
+
+function endGame(win) {
+  clearInterval(timerInterval);
+}
+
+function restartGame() {
+  document.getElementById("gameArea").style.display = "none";
+}
+
+function saveScore(newScore) {
+  let scores = JSON.parse(localStorage.getItem("leaderboard")) || [];
+  scores.push(newScore);
+  scores.sort((a, b) => b - a);
+  scores = scores.slice(0, 5);
+  localStorage.setItem("leaderboard", JSON.stringify(scores));
+  loadLeaderboard();
+}
+
+function loadLeaderboard() {
+  const list = document.getElementById("leaderboardList");
+  list.innerHTML = "";
+  let scores = JSON.parse(localStorage.getItem("leaderboard")) || [];
+
+  scores.forEach((s, index) => {
+    const li = document.createElement("li");
+    li.textContent = `#${index + 1} - ${s}`;
+    list.appendChild(li);
+  });
+}
+</script>
+
+</body>
+</html> 
